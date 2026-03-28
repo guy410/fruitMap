@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FruitMap - Map</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
+    />
+    <link rel="stylesheet" href="Content/fruitmap/fruitmap.css" />
+    <script src="Scripts/fruitmap/utils.js"></script>
+    <script src="Scripts/fruitmap/config.js"></script>
+    <script src="Scripts/fruitmap/settings.js"></script>
+  </head>
+  <body class="fruitmap-shell">
+    <header class="fruitmap-header">
+      <div class="fruitmap-brand">
+        <a href="Home.html" class="fruitmap-brand-link"><span>FRUITMAP</span></a>
+      </div>
+      <nav class="fruitmap-nav" aria-label="Main navigation">
+        <a href="Home.html" class="fruitmap-nav__item">Home</a>
+        <a href="MapDemo.html" class="fruitmap-nav__item is-active" aria-current="page">Map</a>
+      </nav>
+      <div class="fruitmap-header-right">
+        <div id="fruitmap-auth-root" aria-label="Authentication controls"></div>
+        <a href="Settings.html" class="fruitmap-nav__item fruitmap-header-settings" aria-label="Settings"
+          ><span aria-hidden="true">⚙</span></a
+        >
+      </div>
+    </header>
+
+    <main class="fruitmap-main fruitmap-main--map">
+      <div class="fruitmap-map-wrap">
+        <div id="fruitmap-map" role="application" aria-label="Fruit locations map"></div>
+        <div class="fruitmap-map-controls">
+          <button class="fruitmap-btn" id="fruitmap-center-btn" type="button">Center on me</button>
+          <button class="fruitmap-btn fruitmap-btn--secondary" id="fruitmap-add-toggle" type="button">
+            Add
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      window.FruitMapAutoInit = false;
+    </script>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="Scripts/fruitmap/icons.js"></script>
+    <script src="Scripts/fruitmap/popup.js"></script>
+    <script src="Scripts/fruitmap/fruit-layer.js"></script>
+    <script src="Scripts/fruitmap/app.js"></script>
+    <script type="module" src="Scripts/fruitmap/supabase-client.js"></script>
+    <script type="module" src="Scripts/fruitmap/auth-ui.js"></script>
+    <script type="module" src="Scripts/fruitmap/map-supabase.js"></script>
+
+    <script>
+      (function () {
+        function getMap() {
+          var inst = window.FruitMapInstance;
+          return inst && inst.map ? inst.map : null;
+        }
+
+        function start() {
+          var map = getMap();
+          if (!map) {
+            setTimeout(start, 150);
+            return;
+          }
+
+          var blue = "#2b7bff";
+          var userMarker = L.circleMarker([0, 0], {
+            radius: 6,
+            color: blue,
+            fillColor: blue,
+            fillOpacity: 0.9,
+            weight: 2,
+          }).addTo(map);
+          userMarker.bindPopup("Your location");
+
+          var lastLatLng = null;
+          var hasCentered = false;
+          var centerBtn = document.getElementById("fruitmap-center-btn");
+          var addToggle = document.getElementById("fruitmap-add-toggle");
+
+          centerBtn.addEventListener("click", function () {
+            if (lastLatLng) map.panTo(lastLatLng, { animate: true, duration: 0.5 });
+          });
+
+          addToggle.addEventListener("click", function () {
+            window.location.href = "AddFruit.html";
+          });
+
+          function update(pos) {
+            var lat = pos.coords.latitude;
+            var lng = pos.coords.longitude;
+            var acc = pos.coords.accuracy || 0;
+            lastLatLng = [lat, lng];
+            userMarker.setLatLng(lastLatLng);
+            var popup = userMarker.getPopup && userMarker.getPopup();
+            if (popup) {
+              popup.setContent("Your location<br/><small>+/-" + Math.round(acc) + "m accuracy</small>");
+            }
+            if (!hasCentered) {
+              hasCentered = true;
+              map.setView(lastLatLng, Math.max(map.getZoom(), 15), { animate: true });
+            }
+          }
+
+          function error(err) {
+            var msg = "Unable to access location";
+            if (err && err.message) msg = err.message;
+            userMarker.setStyle({ opacity: 0.5, fillOpacity: 0.4 });
+            userMarker.setLatLng(map.getCenter());
+            userMarker.bindPopup(msg).openPopup();
+            console.warn("FruitMap geolocation error:", err);
+          }
+
+          if (!navigator.geolocation || !navigator.geolocation.watchPosition) {
+            error({ message: "Geolocation not supported in this browser" });
+            return;
+          }
+
+          navigator.geolocation.watchPosition(
+            update,
+            error,
+            { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 }
+          );
+        }
+
+        document.addEventListener("DOMContentLoaded", start);
+      })();
+    </script>
+  </body>
+</html>

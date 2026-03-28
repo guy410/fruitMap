@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FruitMap - Settings</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
+      rel="stylesheet"
+    />
+    <script src="Scripts/fruitmap/utils.js"></script>
+    <script src="Scripts/fruitmap/config.js"></script>
+    <script src="Scripts/fruitmap/settings.js"></script>
+    <link rel="stylesheet" href="Content/fruitmap/fruitmap.css" />
+  </head>
+  <body class="fruitmap-shell fruitmap-shell--home">
+    <header class="fruitmap-header">
+      <div class="fruitmap-brand">
+        <a href="Home.html" class="fruitmap-brand-link"><span>FRUITMAP</span></a>
+      </div>
+      <nav class="fruitmap-nav" aria-label="Main navigation">
+        <a href="Home.html" class="fruitmap-nav__item">Home</a>
+        <a href="MapDemo.html" class="fruitmap-nav__item">Map</a>
+      </nav>
+      <div class="fruitmap-header-right">
+        <div id="fruitmap-auth-root" aria-label="Authentication controls"></div>
+        <a href="Settings.html" class="fruitmap-nav__item fruitmap-header-settings is-active" aria-label="Settings" aria-current="page"
+          ><span aria-hidden="true">⚙</span></a
+        >
+      </div>
+    </header>
+
+    <main class="fruitmap-main fruitmap-main--settings">
+      <div class="fruitmap-settings">
+        <h1 class="fruitmap-settings__title">Settings</h1>
+        <p class="fruitmap-settings__lead">
+          These options are saved on this device and apply to Home, Map, and login dialogs. Open the map in
+          another tab? Changes sync automatically when you return.
+        </p>
+
+        <section class="fruitmap-settings__section" aria-labelledby="settings-appearance">
+          <h2 class="fruitmap-settings__section-title" id="settings-appearance">Appearance</h2>
+          <div class="fruitmap-setting-row">
+            <div class="fruitmap-setting-row__text">
+              <strong id="label-theme-light">Light theme</strong>
+              <p class="fruitmap-setting-row__hint">Bright background and map tiles suited for daylight.</p>
+            </div>
+            <label class="fruitmap-switch">
+              <input type="checkbox" id="setting-theme-light" aria-labelledby="label-theme-light" />
+              <span class="fruitmap-switch__ui"></span>
+            </label>
+          </div>
+          <div class="fruitmap-setting-row">
+            <div class="fruitmap-setting-row__text">
+              <strong id="label-text-size">Text size</strong>
+              <p class="fruitmap-setting-row__hint">Scales interface text across the app.</p>
+            </div>
+            <div class="fruitmap-seg" role="group" aria-labelledby="label-text-size">
+              <button type="button" class="fruitmap-seg__btn" data-setting="textSize" data-value="small">
+                Small
+              </button>
+              <button type="button" class="fruitmap-seg__btn" data-setting="textSize" data-value="medium">
+                Medium
+              </button>
+              <button type="button" class="fruitmap-seg__btn" data-setting="textSize" data-value="large">
+                Large
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="fruitmap-settings__section" aria-labelledby="settings-map">
+          <h2 class="fruitmap-settings__section-title" id="settings-map">Map</h2>
+          <div class="fruitmap-setting-row">
+            <div class="fruitmap-setting-row__text">
+              <strong id="label-icon-size">Fruit icon size</strong>
+              <p class="fruitmap-setting-row__hint">Pin images on the map (custom “other” markers scale too).</p>
+            </div>
+            <div class="fruitmap-seg" role="group" aria-labelledby="label-icon-size">
+              <button type="button" class="fruitmap-seg__btn" data-setting="iconSize" data-value="small">
+                Small
+              </button>
+              <button type="button" class="fruitmap-seg__btn" data-setting="iconSize" data-value="medium">
+                Medium
+              </button>
+              <button type="button" class="fruitmap-seg__btn" data-setting="iconSize" data-value="large">
+                Large
+              </button>
+            </div>
+          </div>
+          <div class="fruitmap-setting-row">
+            <div class="fruitmap-setting-row__text">
+              <strong id="label-cluster">Marker clusters</strong>
+              <p class="fruitmap-setting-row__hint">
+                Nearby pins are grouped when zoomed out; zoom in to see each fruit.
+              </p>
+            </div>
+            <span class="fruitmap-setting-row__hint" style="max-width: 9rem; text-align: right">Always on</span>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="Scripts/fruitmap/supabase-client.js"></script>
+    <script type="module" src="Scripts/fruitmap/auth-ui.js"></script>
+    <script>
+      (function () {
+        var FM = window.FruitMap;
+        if (!FM || !FM.settings) return;
+
+        function syncForm() {
+          var s = FM.settings.load();
+          var themeEl = document.getElementById("setting-theme-light");
+          if (themeEl) themeEl.checked = s.theme === "light";
+
+          document.querySelectorAll(".fruitmap-seg__btn").forEach(function (btn) {
+            var key = btn.getAttribute("data-setting");
+            var val = btn.getAttribute("data-value");
+            if (!key || !val) return;
+            btn.classList.toggle("is-active", s[key] === val);
+          });
+        }
+
+        document.getElementById("setting-theme-light").addEventListener("change", function () {
+          FM.settings.save({ theme: this.checked ? "light" : "dark" });
+          syncForm();
+        });
+
+        document.querySelectorAll(".fruitmap-seg__btn").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var key = btn.getAttribute("data-setting");
+            var val = btn.getAttribute("data-value");
+            if (!key || !val) return;
+            var patch = {};
+            patch[key] = val;
+            FM.settings.save(patch);
+            syncForm();
+          });
+        });
+
+        window.addEventListener("storage", function (e) {
+          if (e.key === FM.settings.STORAGE_KEY) syncForm();
+        });
+        window.addEventListener("fruitmap:settings-changed", syncForm);
+        syncForm();
+      })();
+    </script>
+  </body>
+</html>

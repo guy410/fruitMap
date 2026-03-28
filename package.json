@@ -1,0 +1,12 @@
+{
+  "name": "fruitmap",
+  "private": true,
+  "description": "Static demo for FruitMap; run npm start then open Home.html (or index.html).",
+  "scripts": {
+    "start": "serve . -l 8080",
+    "dev": "serve . -l 8080"
+  },
+  "devDependencies": {
+    "serve": "^14.2.4"
+  }
+}

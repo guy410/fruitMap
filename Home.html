@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FruitMap - Home</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
+      rel="stylesheet"
+    />
+    <script src="Scripts/fruitmap/utils.js"></script>
+    <script src="Scripts/fruitmap/config.js"></script>
+    <script src="Scripts/fruitmap/settings.js"></script>
+    <link rel="stylesheet" href="Content/fruitmap/fruitmap.css" />
+  </head>
+  <body class="fruitmap-shell fruitmap-shell--home">
+    <header class="fruitmap-header">
+      <div class="fruitmap-brand">
+        <a href="Home.html" class="fruitmap-brand-link"><span>FRUITMAP</span></a>
+      </div>
+      <nav class="fruitmap-nav" aria-label="Main navigation">
+        <a href="Home.html" class="fruitmap-nav__item is-active" aria-current="page">Home</a>
+        <a href="MapDemo.html" class="fruitmap-nav__item">Map</a>
+      </nav>
+      <div class="fruitmap-header-right">
+        <div id="fruitmap-auth-root" aria-label="Authentication controls"></div>
+        <a href="Settings.html" class="fruitmap-nav__item fruitmap-header-settings" aria-label="Settings"
+          ><span aria-hidden="true">⚙</span></a
+        >
+      </div>
+    </header>
+
+    <main class="fruitmap-main fruitmap-main--home">
+      <div class="fruitmap-home-hero">
+        <div class="fruitmap-home-kicker">FRUITMAP</div>
+        <div id="fruitmap-home-greeting" class="fruitmap-home-greeting" hidden></div>
+        <h1>Fruit Map</h1>
+        <p>The fruits closest and most accessible to you</p>
+        <a href="MapDemo.html" class="fruitmap-btn fruitmap-btn--primary fruitmap-hero-map-link">Map</a>
+      </div>
+    </main>
+
+    <script type="module" src="Scripts/fruitmap/supabase-client.js"></script>
+    <script type="module" src="Scripts/fruitmap/auth-ui.js"></script>
+  </body>
+</html>

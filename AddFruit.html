@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FruitMap - Add Fruit</title>
+    <script src="Scripts/fruitmap/utils.js"></script>
+    <script src="Scripts/fruitmap/config.js"></script>
+    <script src="Scripts/fruitmap/settings.js"></script>
+    <style>
+      html {
+        font-size: calc(100% * var(--fm-body-scale, 1));
+      }
+
+      :root {
+        --bg: #06172b;
+        --panel: #d8ecf3;
+        --text: #005b72;
+        --input-border: #3db9d8;
+        --btn: #0f9cb4;
+        --btn-hover: #0a7f93;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: Arial, Helvetica, sans-serif;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+      }
+
+      .fruit-form-card {
+        width: min(100%, 620px);
+        background: var(--panel);
+        border-radius: 12px;
+        padding: 30px;
+      }
+
+      .field {
+        margin-bottom: 30px;
+      }
+
+      .field label {
+        display: block;
+        margin-bottom: 12px;
+        font-size: 2rem;
+        font-weight: 700;
+      }
+
+      select,
+      textarea,
+      input[type="text"],
+      input[type="color"],
+      input[type="file"],
+      input[type="range"] {
+        width: 100%;
+      }
+
+      select,
+      textarea,
+      input[type="text"],
+      input[type="color"],
+      input[type="file"] {
+        border: 1px solid var(--input-border);
+        border-radius: 10px;
+        padding: 14px 16px;
+        font-size: 1.75rem;
+        font-family: inherit;
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 130px;
+      }
+
+      input[type="color"] {
+        height: 70px;
+        padding: 8px;
+        background: #fff;
+      }
+
+      .slider-label {
+        display: block;
+        margin-bottom: 16px;
+        font-size: 2.5rem;
+        font-weight: 700;
+      }
+
+      .submit-btn {
+        width: 100%;
+        height: 70px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--btn);
+        color: #fff;
+        font-size: 2.125rem;
+        cursor: pointer;
+      }
+
+      .submit-btn:hover {
+        background: var(--btn-hover);
+      }
+
+      .actions {
+        display: flex;
+        gap: 12px;
+      }
+
+      .secondary-btn {
+        width: 180px;
+        height: 70px;
+        border: 1px solid var(--btn);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--btn);
+        font-size: 1.75rem;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <form class="fruit-form-card" action="#" method="post" id="add-fruit-form">
+      <div class="field">
+        <label for="fruit-type">Fruit type:</label>
+        <select id="fruit-type" name="fruitType" required>
+          <option value="" selected disabled>Select a fruit</option>
+          <option value="orange">Orange</option>
+          <option value="lychee">Lychee</option>
+          <option value="lemon">Lemon</option>
+          <option value="pomelo">Pomelo</option>
+          <option value="raspberry">Raspberry</option>
+          <option value="avocado">Avocado</option>
+          <option value="other">Others</option>
+        </select>
+      </div>
+
+      <div id="other-fruit-fields" hidden>
+        <div class="field">
+          <label for="other-fruit-name">Name of the fruit:</label>
+          <input id="other-fruit-name" name="otherFruitName" type="text" placeholder="Fruit name" />
+        </div>
+
+        <div class="field">
+          <label for="other-fruit-color">Color of the fruit:</label>
+          <input id="other-fruit-color" name="otherFruitColor" type="color" value="#ff7f50" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fruit-description">Explain about the fruit:</label>
+        <textarea
+          id="fruit-description"
+          name="fruitDescription"
+          placeholder="Explanation of the fruit..."
+          required
+        ></textarea>
+      </div>
+
+      <div class="field">
+        <label for="fruit-image">Fruit image (optional):</label>
+        <input id="fruit-image" name="fruitImage" type="file" accept="image/*" />
+      </div>
+
+      <div class="field">
+        <span class="slider-label">Taste rating: <span id="taste-value">5</span>/10</span>
+        <input id="taste-rating" name="tasteRating" type="range" min="0" max="10" value="5" />
+      </div>
+
+      <div class="field">
+        <span class="slider-label">Accessibility rating: <span id="access-value">5</span>/10</span>
+        <input id="access-rating" name="accessibilityRating" type="range" min="0" max="10" value="5" />
+      </div>
+
+      <div class="actions">
+        <button class="submit-btn" type="submit">Send</button>
+        <button class="secondary-btn" type="button" id="go-back-btn">Back</button>
+      </div>
+    </form>
+
+    <script type="module" src="Scripts/fruitmap/supabase-client.js"></script>
+    <script type="module">
+      (function () {
+        var supabase = window.FruitMapSupabase && window.FruitMapSupabase.client;
+        var tasteInput = document.getElementById("taste-rating");
+        var accessInput = document.getElementById("access-rating");
+        var tasteValue = document.getElementById("taste-value");
+        var accessValue = document.getElementById("access-value");
+        var backBtn = document.getElementById("go-back-btn");
+        var form = document.getElementById("add-fruit-form");
+        var fruitTypeInput = document.getElementById("fruit-type");
+        var descriptionInput = document.getElementById("fruit-description");
+        var imageInput = document.getElementById("fruit-image");
+        var otherFields = document.getElementById("other-fruit-fields");
+        var otherNameInput = document.getElementById("other-fruit-name");
+        var otherColorInput = document.getElementById("other-fruit-color");
+
+        function bindSlider(input, output) {
+          function sync() {
+            output.textContent = input.value;
+          }
+          input.addEventListener("input", sync);
+          sync();
+        }
+
+        bindSlider(tasteInput, tasteValue);
+        bindSlider(accessInput, accessValue);
+
+        function syncOtherFruitFields() {
+          var isOther = fruitTypeInput.value === "other";
+          otherFields.hidden = !isOther;
+          otherNameInput.required = isOther;
+          otherColorInput.required = isOther;
+          if (!isOther) {
+            otherNameInput.value = "";
+            otherColorInput.value = "#ff7f50";
+          }
+        }
+
+        fruitTypeInput.addEventListener("change", syncOtherFruitFields);
+        syncOtherFruitFields();
+
+        function getCurrentPosition() {
+          return new Promise(function (resolve, reject) {
+            if (!navigator.geolocation || !navigator.geolocation.getCurrentPosition) {
+              reject(new Error("Geolocation is not supported"));
+              return;
+            }
+            navigator.geolocation.getCurrentPosition(
+              function (pos) {
+                resolve(pos);
+              },
+              function (err) {
+                reject(err || new Error("Could not get location"));
+              },
+              { enableHighAccuracy: true, timeout: 10000, maximumAge: 2000 }
+            );
+          });
+        }
+
+        function readImageFile() {
+          return new Promise(function (resolve, reject) {
+            var file = imageInput.files && imageInput.files[0];
+            if (!file) {
+              resolve(null);
+              return;
+            }
+            if (!file.type || file.type.indexOf("image/") !== 0) {
+              reject(new Error("Selected file is not an image"));
+              return;
+            }
+
+            resolve(file);
+          });
+        }
+
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          var selectedType = fruitTypeInput.value;
+          var isOther = selectedType === "other";
+          var customName = (otherNameInput.value || "").trim();
+          var fruitName = isOther ? customName : selectedType;
+
+          if (isOther && !customName) {
+            otherNameInput.focus();
+            return;
+          }
+
+          var button = form.querySelector('button[type="submit"]');
+          button.disabled = true;
+          button.textContent = "Sending...";
+
+          if (!supabase) throw new Error("Supabase client not initialized");
+
+          var currentUserId = null;
+
+          supabase.auth
+            .getUser()
+            .then(function (userRes) {
+              var user = userRes && userRes.data ? userRes.data.user : null;
+              if (!user || !user.id) {
+                throw new Error("Please log in before adding a fruit.");
+              }
+              currentUserId = user.id;
+              return Promise.all([getCurrentPosition(), readImageFile()]);
+            })
+            .then(function (result) {
+              var pos = result[0];
+              var imageFile = result[1];
+              var imageUrl = null;
+
+              return Promise.resolve()
+                .then(function () {
+                  if (!imageFile) return null;
+                  var ext = (imageFile.name.split(".").pop() || "jpg").toLowerCase();
+                  var fileName = "fruit-" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
+
+                  return supabase.storage
+                    .from("images")
+                    .upload(fileName, imageFile, { upsert: false })
+                    .then(function (uploadRes) {
+                      if (uploadRes.error) throw uploadRes.error;
+                      var publicRes = supabase.storage.from("images").getPublicUrl(fileName);
+                      imageUrl =
+                        publicRes.data && publicRes.data.publicUrl ? publicRes.data.publicUrl : null;
+                    });
+                })
+                .then(function () {
+                  var payload = {
+                    name: fruitName,
+                    description: descriptionInput.value.trim(),
+                    lat: Number(pos.coords.latitude),
+                    lng: Number(pos.coords.longitude),
+                    taste_rating: Number(tasteInput.value),
+                    accessibility_rating: Number(accessInput.value),
+                    type: selectedType,
+                    color: isOther
+                      ? String(otherColorInput.value || "#888888").trim().toLowerCase()
+                      : null,
+                    image_url: imageUrl,
+                    user_id: currentUserId,
+                  };
+
+                  return supabase.from("fruits").insert(payload);
+                })
+                .then(function (insertRes) {
+                  if (insertRes.error) throw insertRes.error;
+                  window.location.href = "MapDemo.html";
+                });
+            })
+            .catch(function (err) {
+              var msg = (err && err.message) || "Unknown error";
+              alert("Unable to send fruit: " + msg);
+            })
+            .finally(function () {
+              button.disabled = false;
+              button.textContent = "Send";
+            });
+        });
+
+        backBtn.addEventListener("click", function () {
+          window.location.href = "MapDemo.html";
+        });
+      })();
+    </script>
+  </body>
+</html>
